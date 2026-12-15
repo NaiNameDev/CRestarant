@@ -120,3 +120,14 @@ FORCE_INLINE string unix_time_to_string(time_t t) {
 
 	return ret;
 }
+
+FORCE_INLINE uint32_t hash_string(string str) {
+    uint32_t h = 2166136261u;
+	char* s = str.arr;
+    while (*s) {
+        h ^= (unsigned char)*s;
+        h *= 16777619u;
+        s++;
+    }
+    return h;
+}

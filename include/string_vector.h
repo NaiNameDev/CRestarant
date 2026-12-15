@@ -2,6 +2,7 @@
 #define STRING
 
 #include <time.h>
+#include <stdint.h>
 
 typedef struct {
 	size_t capacity;
@@ -22,6 +23,9 @@ FORCE_INLINE void concat_string(string* v, string* var);
 FORCE_INLINE void concat_c_string(string* v, char* var);
 
 FORCE_INLINE string unix_time_to_string(time_t t);
+
+// fnv1a hash function
+FORCE_INLINE uint32_t hash_string(string str);
 
 #include "string_vector.inl"
 

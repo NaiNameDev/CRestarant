@@ -1,0 +1,106 @@
+#ifndef HASH_TABLE
+#define HASH_TABLE
+
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
+
+#include <vector.h>
+#include <string_vector.h>
+
+#define DEFINE_HASH_TABLE_TYPE(TYPE) \
+typedef struct _node_##TYPE {\
+	string name;\
+	uint32_t hash;\
+	TYPE value;\
+	struct _node_##TYPE* left;\
+	struct _node_##TYPE* right;\
+} _node_##TYPE;\
+\
+typedef struct {\
+	_node_##TYPE* first_node;\
+	TYPE basic_return;\
+} hash_table_##TYPE;\
+\
+FORCE_INLINE hash_table_##TYPE init_table_##TYPE(TYPE basic_return) {\
+	return (hash_table_##TYPE){NULL, basic_return};\
+}\
+/* ahahahh its look so fun (first time use double ptr btw)*/\
+_node_##TYPE** find_hash_table_##TYPE(hash_table_##TYPE* table, uint32_t* hash, string name) {\
+	_node_##TYPE** cur = &table->first_node;\
+\
+	while(1) {\
+		if ((*cur)->hash == *hash) {\
+			if (strcmp((*cur)->name.arr, name.arr) == 0) {\
+				break;\
+			}\
+			*hash ^= 16777619u;\
+			cur = &table->first_node;\
+		}\
+		if ((*cur)->hash > *hash) {\
+			if ((*cur)->right == NULL) {\
+				cur = &((*cur)->right);\
+				break;\
+			}\
+			cur = &((*cur)->right);\
+		}\
+		if ((*cur)->hash < *hash) {\
+			if ((*cur)->left == NULL) {\
+				cur = &((*cur)->left);\
+				break;\
+			}\
+			cur = &((*cur)->left);\
+		}\
+	}\
+	return cur;\
+}\
+TYPE get_hash_table_##TYPE(hash_table_##TYPE table, string name) {\
+	uint32_t hash = hash_string(name);\
+	_node_##TYPE** cur = find_hash_table_##TYPE(&table, &hash, name);\
+\
+	if ((*cur) == NULL) {\
+		return table.basic_return;\
+	}\
+\
+	return (*cur)->value;\
+}\
+void insert_hash_##TYPE(hash_table_##TYPE* table, string name, TYPE val) {\
+	uint32_t hash = hash_string(name);\
+	if (table->first_node == NULL) {\
+		table->first_node = malloc(sizeof(_node_##TYPE));\
+		if (table->first_node == NULL) {\
+			fprintf(stderr, "CIRT ERR: cant allocate hash_table memory(maybe not enough ram), some data may be lost!!\n");\
+			exit(EXIT_FAILURE);\
+		}\
+\
+		*table->first_node = (_node_##TYPE){clone_string(name), hash, val, NULL, NULL};\
+	}\
+\
+	_node_##TYPE** cur = find_hash_table_##TYPE(table, &hash, name);\
+	if ((*cur) == NULL) {\
+		*cur = malloc(sizeof(_node_##TYPE));\
+		if (*cur == NULL) {\
+			fprintf(stderr, "CIRT ERR: cant allocate hash_table memory(maybe not enough ram), some data may be lost!!\n");\
+			exit(EXIT_FAILURE);\
+		}\
+\
+		**cur = (_node_##TYPE){clone_string(name), hash, val, NULL, NULL};\
+		return;\
+	}\
+	(*cur)->value = val;\
+}\
+void free_node_tree_##TYPE(_node_##TYPE** this) {\
+	if (*this == NULL) return;\
+	if ((*this)->left != NULL) free_node_tree_##TYPE(&(*this)->left);\
+	if ((*this)->right != NULL) free_node_tree_##TYPE(&(*this)->left);\
+\
+	free_string(&(*this)->name);\
+	free(*this);\
+	*this = NULL;\
+}\
+void free_hash_table_##TYPE(hash_table_##TYPE* table) {\
+	free_node_tree_##TYPE(&table->first_node);\
+}\
+
+#endif
