@@ -31,7 +31,7 @@ vector_##TYPE clone_vector_##TYPE(vector_##TYPE o) {\
 inline __attribute__((always_inline))\
 void free_vector_##TYPE(vector_##TYPE* v) {\
 	if (v->arr == NULL) {\
-		printf("WARN: trying to double free vector");\
+		printf("WARN: trying to double free vector\n");\
 		return;\
 	}\
 	free(v->arr);\

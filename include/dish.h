@@ -14,12 +14,19 @@ typedef struct {
 
 DEFINE_VECTOR_TYPE(dish_t); // ORDER TYPE
 
+extern vector_dish_t all_dishes;
 extern vector_dish_t available_dishes;
-extern vector_string stop_list;
 
+void init_dishstorage();
+
+void add_dish_to_menu();
+
+int can_craft(dish_t dish);
 void update_stop_list();
 
-vector_int64_t get_dish_craft_ids(dish_t dish);
-int craft_dish(string name);
+int try_to_create_order(vector_dish_t order);
+int try_to_create_order_string(vector_string order);
+
+void free_dish_info();
 
 #endif

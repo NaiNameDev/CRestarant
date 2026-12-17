@@ -1,9 +1,6 @@
 #ifndef SUPPLY
 #define SUPPLY
 
-#include <errno.h>
-#include <sys/stat.h>
-#include <dirent.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -12,6 +9,7 @@
 
 #include <vector.h>
 #include <string_vector.h>
+#include <hash_table.h>
 #include <range.h>
 
 typedef struct {
@@ -25,7 +23,7 @@ typedef struct {
 DEFINE_VECTOR_TYPE(product_t)
 
 void print_product_info(product_t prod);
-void print_product_id_info(product_t prod);
+void print_product_info_by_id(size_t id);
 
 typedef struct {
 	vector_product_t products;
@@ -35,16 +33,22 @@ typedef struct {
 
 DEFINE_VECTOR_TYPE(supply_t)
 DEFINE_VECTOR_TYPE(string)
+DEFINE_HASH_TABLE_TYPE(float) 
 
 // global vars + data for uid 
 extern vector_range_t supplies_binded_ids;
 extern vector_range_t products_binded_ids;
-extern vector_string unique_product_names;
+extern hash_table_float product_weight_counter;
 extern vector_supply_t registered_supplies;
+
+void init_datastorage();
+
+product_t* get_product_by_id(size_t id);
+supply_t* get_supply_by_id(size_t id);
 
 void register_supply(supply_t sup);
 
-float calc_global_weight(const char* name);
+float get_global_weight(string name);
 
 void print_global_statistics();
 void print_supply_id_statistics(uint32_t id);

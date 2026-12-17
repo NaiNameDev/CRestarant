@@ -1,14 +1,6 @@
 #ifndef HASH_TABLE
 #define HASH_TABLE
 
-#include <string.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <stdint.h>
-
-#include <vector.h>
-#include <string_vector.h>
-
 #define DEFINE_HASH_TABLE_TYPE(TYPE) \
 typedef struct _node_##TYPE {\
 	string name;\
@@ -23,13 +15,13 @@ typedef struct {\
 	TYPE basic_return;\
 } hash_table_##TYPE;\
 \
-FORCE_INLINE hash_table_##TYPE init_table_##TYPE(TYPE basic_return) {\
+static hash_table_##TYPE init_table_##TYPE(TYPE basic_return) {\
 	return (hash_table_##TYPE){NULL, basic_return};\
 }\
-/* ahahahh its look so fun (first time use double ptr btw)*/\
-_node_##TYPE** find_hash_table_##TYPE(hash_table_##TYPE* table, uint32_t* hash, string name) {\
-	_node_##TYPE** cur = &table->first_node;\
+static _node_##TYPE** find_hash_table_##TYPE(hash_table_##TYPE* table, uint32_t* hash, string name) {\
+	if (table->first_node == NULL) return NULL;\
 \
+	_node_##TYPE** cur = &table->first_node;\
 	while(1) {\
 		if ((*cur)->hash == *hash) {\
 			if (strcmp((*cur)->name.arr, name.arr) == 0) {\
@@ -55,17 +47,33 @@ _node_##TYPE** find_hash_table_##TYPE(hash_table_##TYPE* table, uint32_t* hash, 
 	}\
 	return cur;\
 }\
-TYPE get_hash_table_##TYPE(hash_table_##TYPE table, string name) {\
+static TYPE* get_hash_table_ptr_##TYPE(hash_table_##TYPE table, string name) {\
+	uint32_t hash = hash_string(name);\
+	_node_##TYPE** ret = find_hash_table_##TYPE(&table, &hash, name);\
+\
+	if (ret == NULL) {\
+		return NULL;\
+	}\
+	if ((*ret) == NULL) {\
+		return NULL;\
+	}\
+\
+	return &(*ret)->value;\
+}\
+static TYPE get_hash_table_##TYPE(hash_table_##TYPE table, string name) {\
 	uint32_t hash = hash_string(name);\
 	_node_##TYPE** cur = find_hash_table_##TYPE(&table, &hash, name);\
 \
+	if (cur == NULL) {\
+		return table.basic_return;\
+	}\
 	if ((*cur) == NULL) {\
 		return table.basic_return;\
 	}\
 \
 	return (*cur)->value;\
 }\
-void insert_hash_##TYPE(hash_table_##TYPE* table, string name, TYPE val) {\
+static void insert_hash_table_##TYPE(hash_table_##TYPE* table, string name, TYPE val) {\
 	uint32_t hash = hash_string(name);\
 	if (table->first_node == NULL) {\
 		table->first_node = malloc(sizeof(_node_##TYPE));\
@@ -88,9 +96,46 @@ void insert_hash_##TYPE(hash_table_##TYPE* table, string name, TYPE val) {\
 		**cur = (_node_##TYPE){clone_string(name), hash, val, NULL, NULL};\
 		return;\
 	}\
+	if (val == table->basic_return) {\
+		free_string(&(*cur)->name);\
+		free(*cur);\
+		*cur = NULL;\
+		return;\
+	}\
 	(*cur)->value = val;\
 }\
-void free_node_tree_##TYPE(_node_##TYPE** this) {\
+static vector_string get_all_names_##TYPE(hash_table_##TYPE table) {\
+	vector_string ret = malloc_vector_string(0);\
+	size_t size = 1, capacity = 10;\
+	_node_##TYPE* poor_queue = malloc(sizeof(_node_##TYPE) * capacity);\
+\
+	*poor_queue = *table.first_node;\
+\
+	while(size != 0) {\
+		if (poor_queue->left != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE) * capacity);\
+			}\
+			poor_queue[size++] = *poor_queue->left;\
+		}\
+		if (poor_queue->right != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE) * capacity);\
+			}\
+			poor_queue[size++] = *poor_queue->right;\
+		}\
+\
+		push_back_vector_string(&ret, (*poor_queue).name);\
+\
+		memmove(poor_queue, poor_queue + 1, sizeof(_node_##TYPE) * --size);\
+	}\
+\
+	\
+	return ret;\
+}\
+static void free_node_tree_##TYPE(_node_##TYPE** this) {\
 	if (*this == NULL) return;\
 	if ((*this)->left != NULL) free_node_tree_##TYPE(&(*this)->left);\
 	if ((*this)->right != NULL) free_node_tree_##TYPE(&(*this)->left);\
@@ -99,8 +144,8 @@ void free_node_tree_##TYPE(_node_##TYPE** this) {\
 	free(*this);\
 	*this = NULL;\
 }\
-void free_hash_table_##TYPE(hash_table_##TYPE* table) {\
+static void free_hash_table_##TYPE(hash_table_##TYPE* table) {\
 	free_node_tree_##TYPE(&table->first_node);\
-}\
+}
 
 #endif

@@ -2,10 +2,52 @@
 
 vector_range_t supplies_binded_ids;
 vector_range_t products_binded_ids;
-vector_string unique_product_names;
+hash_table_float product_weight_counter;
 vector_supply_t registered_supplies;
 
+void init_datastorage() {
+	supplies_binded_ids = malloc_vector_range_t(0);
+	products_binded_ids = malloc_vector_range_t(0);
+	product_weight_counter = init_table_float(0);
+	registered_supplies = malloc_vector_supply_t(0);
+}
+
+product_t* get_product_by_id(size_t id) {
+	for (size_t i = 0; i < registered_supplies.size; i++) {
+		for (int j = 0; j < registered_supplies.arr[i].products.size; j++) {
+			if (registered_supplies.arr[i].products.arr[j].id == id) return &registered_supplies.arr[i].products.arr[j];
+		}
+	}
+	
+	return NULL;
+}
+supply_t* get_supply_by_id(size_t id) {
+	for (size_t i = 0; i < registered_supplies.size; i++) {
+		if (registered_supplies.arr[i].id == id) return &registered_supplies.arr[i];
+	}
+	
+	return NULL;
+}
+
 void print_product_info(product_t prod) {
+	time_t time_left = prod.expiry_time - time(0);
+	
+	string human_time = unix_time_to_string(time_left);
+	if (time_left < 0) {
+		free_string(&human_time);
+		human_time = from_c_string("EXPIRED!!!");
+	}
+
+	printf("%s:\t id %u,\t weight %fKG,\t expiry %s\n", prod.name.arr, prod.id, prod.weight_kg, human_time.arr);
+	free_string(&human_time);
+}
+void print_product_info_by_id(size_t id) {
+	product_t* prod_ptr = get_product_by_id(id);
+	if (prod_ptr == NULL) {
+		printf("INFO: no such id\n");
+		return;
+	}
+	product_t prod = *prod_ptr;
 	time_t time_left = prod.expiry_time - time(0);
 	
 	string human_time = unix_time_to_string(time_left);
@@ -31,38 +73,31 @@ void register_supply(supply_t sup) {
 			fprintf(stderr, "CRIT ERR: cant find free id for product, exiting!\n"); // idk how this have to happend
 			exit(EXIT_FAILURE);
 		}
-
-		if (unique_product_names.size == 0) push_back_vector_string(&unique_product_names, sup.products.arr[i].name);
 		
-		size_t j = 0;
-		for (j = 0; j < unique_product_names.size; j++) {
-			if (strcmp(unique_product_names.arr[j].arr, sup.products.arr[i].name.arr) == 0) break;
+		float* table_ptr = get_hash_table_ptr_float(product_weight_counter, sup.products.arr[i].name);
+		if (table_ptr != NULL) {
+			(*table_ptr) += sup.products.arr[i].weight_kg;
 		}
-		
-		if (j == unique_product_names.size) push_back_vector_string(&unique_product_names, sup.products.arr[i].name);
+		else {
+			insert_hash_table_float(&product_weight_counter, sup.products.arr[i].name, sup.products.arr[i].weight_kg);
+		}
 	}
 	
 	push_back_vector_supply_t(&registered_supplies, sup);
 }
 
-float calc_global_weight(const char* name) {
-	float ret = 0.0f;
-
-	for (size_t i = 0; i < registered_supplies.size; i++) {
-		const vector_product_t cur_pr = registered_supplies.arr[i].products;
-		
-		for (size_t j = 0; j < cur_pr.size; j++) {
-			if (strcmp(cur_pr.arr[j].name.arr, name) == 0) ret += cur_pr.arr[j].weight_kg;
-		}
-	}
-
-	return ret;
+float get_global_weight(string name) {
+	return get_hash_table_float(product_weight_counter, name);
 }
 
 void print_global_statistics() {
+	vector_string unique_product_names = get_all_names_float(product_weight_counter);
+
 	for (size_t i = 0; i < unique_product_names.size; i++) {
-		printf("%s: %fKG\n", unique_product_names.arr[i].arr, calc_global_weight(unique_product_names.arr[i].arr));
+		printf("%s: %fKG\n", unique_product_names.arr[i].arr, get_global_weight(unique_product_names.arr[i]));
 	}
+
+	free_vector_string(&unique_product_names);
 }
 void print_supply_id_statistics(uint32_t id) {
 	time_t now = time(0);
@@ -74,6 +109,7 @@ void print_supply_id_statistics(uint32_t id) {
 			free_string(&human_time);
 			
 			for (int j = 0; j < registered_supplies.arr[i].products.size; j++) {
+				printf("\t");
 				print_product_info(registered_supplies.arr[i].products.arr[j]);
 			}
 			return;
@@ -98,7 +134,7 @@ void free_data() {
 		free_vector_product_t(&cur_pr);
 	}
 
-	free_vector_string(&unique_product_names);
+	free_hash_table_float(&product_weight_counter);
 	free_vector_supply_t(&registered_supplies);
 
 	free_vector_range_t(&supplies_binded_ids);

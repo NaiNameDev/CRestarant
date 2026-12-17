@@ -23,11 +23,7 @@ FORCE_INLINE string from_c_string(char* str) {
 	return (string){size + 1, size, ret};
 }
 FORCE_INLINE string clone_string(string o) {
-	string ret = malloc_string(o.capacity - 1);
-	memcpy(ret.arr, o.arr, o.size + 1);
-	ret.size = o.size;
-
-	return ret;
+	return from_c_string(o.arr);
 }
 FORCE_INLINE void free_string(string* v) {
 	if (v->arr == NULL) {
