@@ -23,7 +23,15 @@ FORCE_INLINE string from_c_string(char* str) {
 	return (string){size + 1, size, ret};
 }
 FORCE_INLINE string clone_string(string o) {
-	return from_c_string(o.arr);
+	char* ret = (char*)malloc(o.size + 1);
+	if (ret == NULL) {
+		fprintf(stderr, "CIRT ERR: cant allocate string memory(maybe not enough ram), some data may be lost!!\n");
+		exit(EXIT_FAILURE);
+	}
+	
+	memcpy(ret, o.arr, o.size + 1);
+
+	return (string){o.size + 1, o.size, ret};
 }
 FORCE_INLINE void free_string(string* v) {
 	if (v->arr == NULL) {

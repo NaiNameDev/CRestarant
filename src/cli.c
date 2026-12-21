@@ -56,6 +56,7 @@ void cli_loop() {
 			break;
 		}
 		if (strcmp(splited_command.arr[0].arr, "help") == 0) {
+			printf("exit\nhelp\n");
 			for (size_t i = 0; i < splited_command.size; i++) {
 				free_string(&splited_command.arr[i]);
 			}

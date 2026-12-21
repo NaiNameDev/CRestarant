@@ -39,24 +39,32 @@ int try_to_create_order(vector_dish_t order) {
 		}
 	}
 	for (size_t i = 0; i < order.size; i++) {
+		printf("ordered %s\n", order.arr[i].name.arr);
 		// make order logic here
 	}
 
 	return 1;
 }
 int try_to_create_order_string(vector_string order) {
-	vector_dish_t dish_order;
+	vector_dish_t dish_order = malloc_vector_dish_t(0);
+
 	for (size_t i = 0; i < order.size; i++) {
-		for (size_t j = 0; j < all_dishes.size; j++) {
-			if (strcmp(all_dishes.arr[j].name.arr, order.arr[i].arr)) {
+		size_t j = 0;
+		for (j = 0; j < all_dishes.size; j++) {
+			if (strcmp(all_dishes.arr[j].name.arr, order.arr[i].arr) == 0) {
 				push_back_vector_dish_t(&dish_order, all_dishes.arr[j]);
-				continue;
+				break;
 			}
+		}
+		if (j == all_dishes.size) {
+			free_vector_dish_t(&dish_order);
+			return 0;
 		}
 	}
 
 	int ret = try_to_create_order(dish_order);
 	free_vector_dish_t(&dish_order);
+	return ret;
 }
 
 void free_dish_info() {

@@ -1,22 +1,28 @@
 #include <supply.h>
 
-vector_range_t supplies_binded_ids;
 vector_range_t products_binded_ids;
 hash_table_float product_weight_counter;
+vector_product_t registered_products;
+
+vector_range_t supplies_binded_ids;
 vector_supply_t registered_supplies;
 
+vector_multilink_t sorted_by_expiration;
+
 void init_datastorage() {
-	supplies_binded_ids = malloc_vector_range_t(0);
 	products_binded_ids = malloc_vector_range_t(0);
 	product_weight_counter = init_table_float(0);
+	registered_products = malloc_vector_product_t(0);
+	
+	supplies_binded_ids = malloc_vector_range_t(0);
 	registered_supplies = malloc_vector_supply_t(0);
+	
+	sorted_by_expiration = malloc_vector_multilink_t(0);
 }
 
 product_t* get_product_by_id(size_t id) {
-	for (size_t i = 0; i < registered_supplies.size; i++) {
-		for (int j = 0; j < registered_supplies.arr[i].products.size; j++) {
-			if (registered_supplies.arr[i].products.arr[j].id == id) return &registered_supplies.arr[i].products.arr[j];
-		}
+	for (size_t i = 0; i < registered_products.size; i++) {
+		if (registered_products.arr[i].id == id) return &registered_products.arr[i];
 	}
 	
 	return NULL;
@@ -47,43 +53,40 @@ void print_product_info_by_id(size_t id) {
 		printf("INFO: no such id\n");
 		return;
 	}
-	product_t prod = *prod_ptr;
-	time_t time_left = prod.expiry_time - time(0);
-	
-	string human_time = unix_time_to_string(time_left);
-	if (time_left < 0) {
-		free_string(&human_time);
-		human_time = from_c_string("EXPIRED!!!");
+	print_product_info(*prod_ptr);
+}
+product_t* register_product(string name, float weight_kg, time_t expiry) {
+	product_t prod = (product_t){name, get_range_free_id(&products_binded_ids), weight_kg, expiry};
+	if (!bind_range_id(&products_binded_ids, prod.id)) {
+		fprintf(stderr, "CRIT ERR: cant find free ID for product, exiting!\n"); // idk how this have to happend
+		exit(EXIT_FAILURE);
 	}
-
-	printf("%s:\t id %u,\t weight %fKG,\t expiry %s\n", prod.name.arr, prod.id, prod.weight_kg, human_time.arr);
-	free_string(&human_time);
+	push_back_vector_product_t(&registered_products, prod);
+	
+	float* table_ptr = get_hash_table_ptr_float(product_weight_counter, name);
+	if (table_ptr != NULL) {
+		(*table_ptr) += weight_kg;
+	}
+	else {
+		insert_hash_table_float(&product_weight_counter, name, weight_kg);
+	}
 }
 
-void register_supply(supply_t sup) {
-	sup.id = get_range_free_id(&supplies_binded_ids);
+supply_t* register_supply(time_t delivery_date) {
+	supply_t sup = (supply_t){malloc_vector_product_ptr_t(0), get_range_free_id(&supplies_binded_ids), delivery_date};
 	if (!bind_range_id(&supplies_binded_ids, sup.id)) {
-		fprintf(stderr, "CRIT ERR: cant find free id for supply, exiting!\n");
+		fprintf(stderr, "CRIT ERR: cant find free ID for supply, exiting!\n"); // you need to have 4294967295 of ts to get this lmao
 		exit(EXIT_FAILURE);
 	}
 
-	for (size_t i = 0; i < sup.products.size; i++) {
-		sup.products.arr[i].id = get_range_free_id(&products_binded_ids);
-		if (!bind_range_id(&products_binded_ids, sup.products.arr[i].id)) {
-			fprintf(stderr, "CRIT ERR: cant find free id for product, exiting!\n"); // idk how this have to happend
-			exit(EXIT_FAILURE);
-		}
-		
-		float* table_ptr = get_hash_table_ptr_float(product_weight_counter, sup.products.arr[i].name);
-		if (table_ptr != NULL) {
-			(*table_ptr) += sup.products.arr[i].weight_kg;
-		}
-		else {
-			insert_hash_table_float(&product_weight_counter, sup.products.arr[i].name, sup.products.arr[i].weight_kg);
-		}
-	}
-	
 	push_back_vector_supply_t(&registered_supplies, sup);
+}
+
+int kill_supply_by_id(uint32_t id) {
+	
+}
+int kill_product_by_id(uint32_t id) {
+	
 }
 
 float get_global_weight(string name) {
@@ -99,44 +102,47 @@ void print_global_statistics() {
 
 	free_vector_string(&unique_product_names);
 }
-void print_supply_id_statistics(uint32_t id) {
+void print_supply_statistics(supply_t sup) {
 	time_t now = time(0);
+	string human_time = unix_time_to_string(now - sup.delivery_date);
+	printf("[SUPPLY INFO: id %u,\t arrived %s AGO]\n", sup.id, human_time.arr);
+	free_string(&human_time);
 	
-	for (size_t i = 0; i < registered_supplies.size; i++) {
-		if (registered_supplies.arr[i].id == id) {
-			string human_time = unix_time_to_string(now - registered_supplies.arr[i].delivery_date);
-			printf("[SUPPLY INFO: id %u,\t arrived %s AGO]\n", registered_supplies.arr[i].id, human_time.arr);
-			free_string(&human_time);
-			
-			for (int j = 0; j < registered_supplies.arr[i].products.size; j++) {
-				printf("\t");
-				print_product_info(registered_supplies.arr[i].products.arr[j]);
-			}
-			return;
+	for (int i = 0; i < sup.products.size; i++) {
+		if (sup.products.arr[i] != NULL) {
+			printf("\t");
+			print_product_info(*sup.products.arr[i]);
 		}
 	}
-	printf("INFO: no such id %u\n", id);
+}
+void print_supply_statistics_by_id(uint32_t id) {
+	time_t now = time(0);
+	supply_t* sup = get_supply_by_id(id);
+
+	if (sup != NULL) {
+		print_supply_statistics(*sup);
+	}
+	else printf("INFO: no such supply id %u\n", id);
 }
 void print_all_supplies() {
 	for (int i = 0; i < registered_supplies.size; i++) {
-		print_supply_id_statistics(i);
+		print_supply_statistics(registered_supplies.arr[i]);
 	}
 }
 
 void free_data() {
-	for (size_t i = 0; i < registered_supplies.size; i++) {
-		vector_product_t cur_pr = registered_supplies.arr[i].products;
-		
-		for (size_t j = 0; j < cur_pr.size; j++) {
-			free_string(&cur_pr.arr[j].name);
-		}
-
-		free_vector_product_t(&cur_pr);
-	}
-
+	free_vector_range_t(&products_binded_ids);
 	free_hash_table_float(&product_weight_counter);
-	free_vector_supply_t(&registered_supplies);
+	for (size_t i = 0; i < registered_products.size; i++) {
+		free_string(&registered_products.arr[i].name);
+	}
+	free_vector_product_t(&registered_products);
 
 	free_vector_range_t(&supplies_binded_ids);
-	free_vector_range_t(&products_binded_ids);
+	for (size_t i = 0; i < registered_supplies.size; i++) {
+		free_vector_product_ptr_t(&registered_supplies.arr[i].products);
+	}
+	free_vector_supply_t(&registered_supplies);
+	
+	free_vector_multilink_t(&sorted_by_expiration);
 }

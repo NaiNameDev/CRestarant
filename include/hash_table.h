@@ -73,6 +73,40 @@ static TYPE get_hash_table_##TYPE(hash_table_##TYPE table, string name) {\
 \
 	return (*cur)->value;\
 }\
+static void insert_hash_table_##TYPE(hash_table_##TYPE* table, string name, TYPE val);\
+\
+static void genocide_to_tree_##TYPE(hash_table_##TYPE* table, _node_##TYPE* start) {\
+	size_t size = 1, capacity = 10;\
+	_node_##TYPE** poor_queue = malloc(sizeof(_node_##TYPE**) * capacity);\
+\
+	*poor_queue = start;\
+\
+	while(size != 0) {\
+		if ((*poor_queue)->left != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE**) * capacity);\
+			}\
+			poor_queue[size++] = (*poor_queue)->left;\
+		}\
+		if ((*poor_queue)->right != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE**) * capacity);\
+			}\
+			poor_queue[size++] = (*poor_queue)->right;\
+		}\
+\
+		insert_hash_table_##TYPE(table, (*poor_queue)->name, (*poor_queue)->value);\
+\
+		free_string(&(*poor_queue)->name);\
+		free(*poor_queue);\
+\
+		memmove(poor_queue, poor_queue + 1, sizeof(_node_##TYPE**) * --size);\
+	}\
+	free(poor_queue);\
+	\
+}\
 static void insert_hash_table_##TYPE(hash_table_##TYPE* table, string name, TYPE val) {\
 	uint32_t hash = hash_string(name);\
 	if (table->first_node == NULL) {\
@@ -83,6 +117,7 @@ static void insert_hash_table_##TYPE(hash_table_##TYPE* table, string name, TYPE
 		}\
 \
 		*table->first_node = (_node_##TYPE){clone_string(name), hash, val, NULL, NULL};\
+		return;\
 	}\
 \
 	_node_##TYPE** cur = find_hash_table_##TYPE(table, &hash, name);\
@@ -97,9 +132,18 @@ static void insert_hash_table_##TYPE(hash_table_##TYPE* table, string name, TYPE
 		return;\
 	}\
 	if (val == table->basic_return) {\
+		_node_##TYPE clone = **cur;\
 		free_string(&(*cur)->name);\
 		free(*cur);\
 		*cur = NULL;\
+\
+		if (clone.left != NULL) {\
+			genocide_to_tree_##TYPE(table, clone.left);\
+		}\
+		if (clone.right != NULL) {\
+			genocide_to_tree_##TYPE(table, clone.right);\
+		}\
+\
 		return;\
 	}\
 	(*cur)->value = val;\
@@ -131,21 +175,67 @@ static vector_string get_all_names_##TYPE(hash_table_##TYPE table) {\
 \
 		memmove(poor_queue, poor_queue + 1, sizeof(_node_##TYPE) * --size);\
 	}\
-\
+	free(poor_queue);\
 	\
 	return ret;\
 }\
-static void free_node_tree_##TYPE(_node_##TYPE** this) {\
-	if (*this == NULL) return;\
-	if ((*this)->left != NULL) free_node_tree_##TYPE(&(*this)->left);\
-	if ((*this)->right != NULL) free_node_tree_##TYPE(&(*this)->left);\
+static void print_node_tree_##TYPE(hash_table_##TYPE table) {\
+	size_t size = 1, capacity = 10;\
+	_node_##TYPE* poor_queue = malloc(sizeof(_node_##TYPE) * capacity);\
 \
-	free_string(&(*this)->name);\
-	free(*this);\
-	*this = NULL;\
+	*poor_queue = *table.first_node;\
+\
+	while(size != 0) {\
+		if (poor_queue->left != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE) * capacity);\
+			}\
+			poor_queue[size++] = *poor_queue->left;\
+		}\
+		if (poor_queue->right != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE) * capacity);\
+			}\
+			poor_queue[size++] = *poor_queue->right;\
+		}\
+\
+		printf("%s\n", (*poor_queue).name.arr);\
+\
+		memmove(poor_queue, poor_queue + 1, sizeof(_node_##TYPE) * --size);\
+	}\
+\
+	free(poor_queue);\
 }\
 static void free_hash_table_##TYPE(hash_table_##TYPE* table) {\
-	free_node_tree_##TYPE(&table->first_node);\
-}
+	size_t size = 1, capacity = 10;\
+	_node_##TYPE** poor_queue = malloc(sizeof(_node_##TYPE**) * capacity);\
+\
+	*poor_queue = table->first_node;\
+\
+	while(size != 0) {\
+		if ((*poor_queue)->left != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE**) * capacity);\
+			}\
+			poor_queue[size++] = (*poor_queue)->left;\
+		}\
+		if ((*poor_queue)->right != NULL) {\
+			if (size + 1 > capacity) {\
+				capacity *= 2;\
+				poor_queue = realloc(poor_queue, sizeof(_node_##TYPE**) * capacity);\
+			}\
+			poor_queue[size++] = (*poor_queue)->right;\
+		}\
+\
+		free_string(&(*poor_queue)->name);\
+		free(*poor_queue);\
+\
+		memmove(poor_queue, poor_queue + 1, sizeof(_node_##TYPE**) * --size);\
+	}\
+	free(poor_queue);\
+}\
 
 #endif

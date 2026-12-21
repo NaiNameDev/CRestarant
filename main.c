@@ -22,19 +22,17 @@ void make_order(vector_string args) {
 		return;
 	}
 
-	for (size_t i = 1; i < args.size; i++) {
-		vector_string clone = clone_vector_string(args);
-		erase_at_vector_string(&clone, 0);
-		
-		if (try_to_create_order_string(clone)) {
-			printf("order created\n");
-		}
-		else {
-			printf("cant create order for some reason");
-		}
+	vector_string clone = clone_vector_string(args);
+	erase_at_vector_string(&clone, 0);
 
-		free_vector_string(&clone);
+	if (try_to_create_order_string(clone)) {
+		printf("order created\n");
 	}
+	else {
+		printf("cant create order for some reason\n");
+	}
+	
+	free_vector_string(&clone);
 }
 void print_available_dishes(vector_string args) {
 	if (available_dishes.size == 0) {
@@ -101,7 +99,7 @@ void print_supply_id(vector_string args) {
 		return;
     }
 
-	print_supply_id_statistics(val);
+	print_supply_statistics_by_id(val);
 }
 
 int main() {
@@ -115,41 +113,35 @@ int main() {
 	vector_float chips_kg = malloc_vector_float(0);
 	push_back_vector_float(&chips_kg, 0.12f);
 	push_back_vector_float(&chips_kg, 0.01f);
-
 	add_dish_to_menu((dish_t){from_c_string("chips"), chips_nms, chips_kg});
 	
 	vector_string juice_nms = malloc_vector_string(0);
 	push_back_vector_string(&juice_nms, from_c_string("orange"));
 	vector_float juice_kg = malloc_vector_float(0);
 	push_back_vector_float(&juice_kg, 0.5f);
-
 	add_dish_to_menu((dish_t){from_c_string("juice"), juice_nms, juice_kg});
 
-	time_t crtm = time(0);
-	for (int i = 0; i < (rand() % 5) + 1; i++) {
-		vector_product_t products = malloc_vector_product_t(0);
-		
-		for (int j = 0; j < (rand() % 10) + 1; j++) {
-			push_back_vector_product_t(&products, (product_t){from_c_string(names[rand() % (sizeof(names) / sizeof(names[0]))]), 0, (rand() % 10000) / 1000.0, crtm + ((rand() % 200000) - 50000)});
-		}
-		
-		supply_t test = (supply_t){products, 0, time(0) - ((rand() % 200000) + 20000)};
-		register_supply(test);
-	}
-
 	add_command(print_stats, from_c_string("stats"));
-	
 	add_command(print_available_dishes, from_c_string("ava"));
 	add_command(make_order, from_c_string("order"));
 	
 	add_command(print_id_product, from_c_string("idprod"));
-	
 	add_command(print_supplies, from_c_string("allsup"));
 	add_command(print_supply_id, from_c_string("idsup"));
-	
+
+	time_t crtm = time(0);
+	for (int i = 0; i < (1000) + 1; i++) {
+		register_product(from_c_string(names[rand() % (sizeof(names) / sizeof(names[0]))]),
+						(rand() % 10000) / 1000.0,
+						 crtm + ((rand() % 200000) - 50000));
+		register_supply(time(0) - (rand() % 1000000));
+	}
+
+
 	update_stop_list();
 	cli_loop();
 	
+
 	free_cli();
 	free_dish_info();
 	free_data();
