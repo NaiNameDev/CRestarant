@@ -131,10 +131,16 @@ int main() {
 
 	time_t crtm = time(0);
 	for (int i = 0; i < (1000) + 1; i++) {
-		register_product(from_c_string(names[rand() % (sizeof(names) / sizeof(names[0]))]),
-						(rand() % 10000) / 1000.0,
-						 crtm + ((rand() % 200000) - 50000));
-		register_supply(time(0) - (rand() % 1000000));
+		supply_t* temp_sup_ptr = register_supply(time(0) - (rand() % 1000000));
+		for (int j = 0; j < rand()%10; j++) {
+			product_t* temp_prod_ptr = register_product (
+				from_c_string(names[rand() % (sizeof(names) / sizeof(names[0]))]),
+				(rand() % 10000) / 1000.0,
+				crtm + ((rand() % 200000) - 50000)
+			);
+			
+			link_product_to_supply(temp_prod_ptr, temp_sup_ptr);
+		}
 	}
 
 

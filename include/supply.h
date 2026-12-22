@@ -13,19 +13,29 @@
 #include <range.h>
 
 DEFINE_VECTOR_TYPE(string)
-DEFINE_HASH_TABLE_TYPE(float) 
 
-typedef struct {
+typedef struct product_t product_t;
+
+typedef product_t* product_ptr_t;
+DEFINE_VECTOR_TYPE(product_ptr_t)
+DEFINE_HASH_TABLE_TYPE(product_ptr_t)
+
+typedef vector_product_ptr_t* holder_t;
+DEFINE_VECTOR_TYPE(holder_t)
+
+struct product_t {
 	string name;
 	uint32_t id;
 	float weight_kg;
 	time_t expiry_time;
-} product_t; // ~256 bit size
-DEFINE_VECTOR_TYPE(product_t)
+
+	vector_holder_t holders;
+}; // ~256-512 bit size
 
 extern vector_range_t products_binded_ids;
-extern hash_table_float product_weight_counter;
-extern vector_product_t registered_products;
+extern vector_product_ptr_t registered_products;
+
+extern hash_table_product_ptr_t sorted_products;
 
 product_t* get_product_by_id(size_t id);
 int kill_product_by_id(uint32_t id);
@@ -37,18 +47,19 @@ product_t* register_product(string name, float weight_kg, time_t expiry);
 
 
 
-typedef product_t* product_ptr_t;
-DEFINE_VECTOR_TYPE(product_ptr_t)
+typedef struct supply_t supply_t;
 
-typedef struct {
+typedef supply_t* supply_ptr_t;
+DEFINE_VECTOR_TYPE(supply_ptr_t)
+
+struct supply_t {
 	vector_product_ptr_t products;
 	uint32_t id;
 	time_t delivery_date;
-} supply_t; // ~256 bit size
-DEFINE_VECTOR_TYPE(supply_t)
+}; // ~256 bit size
 
 extern vector_range_t supplies_binded_ids;
-extern vector_supply_t registered_supplies;
+extern vector_supply_ptr_t registered_supplies;
 
 supply_t* get_supply_by_id(size_t id);
 int kill_supply_by_id(uint32_t id);
@@ -58,16 +69,9 @@ void print_supply_statistics_by_id(uint32_t id);
 void print_all_supplies();
 
 supply_t* register_supply(time_t delivery_date);
+void link_product_to_supply(product_t* prod, supply_t* sup);
 
 
-
-typedef struct {
-	product_t** supply_member_link;
-	supply_t* supply_link;
-} multilink_t; // 128 bit size
-DEFINE_VECTOR_TYPE(multilink_t) // sorted list type
-
-extern vector_multilink_t sorted_by_expiration;
 
 void init_datastorage();
 
