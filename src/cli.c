@@ -38,7 +38,8 @@ void cli_loop() {
 		while ((ch = getchar()) != '\n') {
 			push_back_string(&input, ch);
 		}
-		
+		clear_expired();
+
 		if (input.arr[0] == '\0') {
 			free_string(&input);
 			continue;

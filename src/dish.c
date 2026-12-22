@@ -15,11 +15,24 @@ void add_dish_to_menu(dish_t dish) {
 int can_craft_dish(dish_t dish) {
 	size_t counter = 0;
 
-	for (size_t i = 0; i < dish.needed_products_names.size; i++) {
-		if (get_global_weight(dish.needed_products_names.arr[i]) >= dish.needed_products_kg.arr[i]) counter++;
+	for (size_t j = 0; j < dish.needed_products_names.size; j++) {
+		float kg_grabed = 0.0f;
+		
+		vector_product_ptr_t* arr = get_hash_table_holder_t(sorted_products, dish.needed_products_names.arr[j]);
+		if (arr == NULL) return 0;
+		for (size_t k = 0; k < arr->size; k++) {
+			printf("%f\n", kg_grabed);
+			if (kg_grabed + arr->arr[k]->weight_kg >= dish.needed_products_kg.arr[j]) {
+				counter++;
+				break;
+			}
+			
+			kg_grabed += arr->arr[k]->weight_kg;
+		}
 	}
 
-	return counter == dish.needed_products_kg.size;
+	printf("%u =? %u\n", counter, dish.needed_products_names.size);
+	return counter == dish.needed_products_names.size;
 }
 
 void update_stop_list() {
@@ -38,9 +51,23 @@ int try_to_create_order(vector_dish_t order) {
 			return 0;
 		}
 	}
+
 	for (size_t i = 0; i < order.size; i++) {
-		printf("ordered %s\n", order.arr[i].name.arr);
-		// make order logic here
+		for (size_t j = 0; j < order.arr[i].needed_products_names.size; j++) {
+			float kg_grabed = 0.0f;
+			
+			vector_product_ptr_t* arr = get_hash_table_holder_t(sorted_products, order.arr[i].needed_products_names.arr[j]);
+			for (size_t k = 0; k < arr->size; k++) {
+				if (kg_grabed + arr->arr[k]->weight_kg >= order.arr[i].needed_products_kg.arr[j]) {
+					kg_grabed = order.arr[i].needed_products_kg.arr[j];
+					arr->arr[k]->weight_kg -= order.arr[i].needed_products_kg.arr[j];
+					break;
+				}
+				
+				kg_grabed += arr->arr[k]->weight_kg;
+				kill_product(arr->arr[k]);
+			}
+		}
 	}
 
 	return 1;

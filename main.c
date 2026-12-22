@@ -47,6 +47,9 @@ void print_available_dishes(vector_string args) {
 void print_stats(vector_string args) {
 	print_global_statistics();
 }
+void print_recs(vector_string args) {
+	print_recomendations();
+}
 void print_id_product(vector_string args) {
 	if (args.size < 2) {
 		printf("type id after this command!\n");
@@ -122,6 +125,7 @@ int main() {
 	add_dish_to_menu((dish_t){from_c_string("juice"), juice_nms, juice_kg});
 
 	add_command(print_stats, from_c_string("stats"));
+	add_command(print_recs, from_c_string("rec"));
 	add_command(print_available_dishes, from_c_string("ava"));
 	add_command(make_order, from_c_string("order"));
 	
@@ -129,24 +133,49 @@ int main() {
 	add_command(print_supplies, from_c_string("allsup"));
 	add_command(print_supply_id, from_c_string("idsup"));
 
-	time_t crtm = time(0);
+	/*time_t crtm = time(0);
 	for (int i = 0; i < (1000) + 1; i++) {
 		supply_t* temp_sup_ptr = register_supply(time(0) - (rand() % 1000000));
 		for (int j = 0; j < rand()%10; j++) {
 			product_t* temp_prod_ptr = register_product (
 				from_c_string(names[rand() % (sizeof(names) / sizeof(names[0]))]),
 				(rand() % 10000) / 1000.0,
-				crtm + ((rand() % 200000) - 50000)
+				crtm + ((rand() % 300000) - 50000)
 			);
 			
 			link_product_to_supply(temp_prod_ptr, temp_sup_ptr);
 		}
-	}
+	}*/
 
+	supply_t* temp_sup_ptr = register_supply(time(0) - (rand() % 1000000));
+	product_t* temp_prod_ptr1 = register_product (
+		from_c_string("orange"),
+		0.1,
+		time(0) + 12312
+	);
+	product_t* temp_prod_ptr2 = register_product (
+		from_c_string("orange"),
+		0.1,
+		time(0) + 12312
+	);
+	product_t* temp_prod_ptr3 = register_product (
+		from_c_string("orange"),
+		1000.0,
+		time(0) + 123123
+	);
+	product_t* temp_prod_ptr4 = register_product (
+		from_c_string("orange"),
+		1000.0,
+		time(0) + 123123
+	);
+	
+	link_product_to_supply(temp_prod_ptr1, temp_sup_ptr);
+	link_product_to_supply(temp_prod_ptr2, temp_sup_ptr);
+	link_product_to_supply(temp_prod_ptr3, temp_sup_ptr);
+	link_product_to_supply(temp_prod_ptr4, temp_sup_ptr);
 
 	update_stop_list();
 	cli_loop();
-	
 
 	free_cli();
 	free_dish_info();

@@ -4,7 +4,6 @@
 #include <supply.h>
 
 DEFINE_VECTOR_TYPE(float)
-DEFINE_VECTOR_TYPE(int64_t) // to return dishes ids we can use in craft with option to return -1 if we cant craft ts
 
 typedef struct {
 	string name;

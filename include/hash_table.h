@@ -180,6 +180,7 @@ static vector_string get_all_names_##TYPE(hash_table_##TYPE table) {\
 	return ret;\
 }\
 static void print_node_tree_##TYPE(hash_table_##TYPE table) {\
+	if (table.first_node == NULL) return;\
 	size_t size = 1, capacity = 10;\
 	_node_##TYPE* poor_queue = malloc(sizeof(_node_##TYPE) * capacity);\
 \
@@ -209,6 +210,8 @@ static void print_node_tree_##TYPE(hash_table_##TYPE table) {\
 	free(poor_queue);\
 }\
 static void free_hash_table_##TYPE(hash_table_##TYPE* table) {\
+	if (table->first_node == NULL) return;\
+\
 	size_t size = 1, capacity = 10;\
 	_node_##TYPE** poor_queue = malloc(sizeof(_node_##TYPE**) * capacity);\
 \
